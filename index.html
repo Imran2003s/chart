@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تقرير الأداء المالي وكشف الحساب | FundedNext #11504641</title>
+
+  <!-- الخطوط: Tajawal للعربية و IBM Plex Mono للأرقام المالية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#1B365D',
+              dark: '#132642',
+              light: '#2A4B7C',
+            },
+            profit: '#166534',
+            profitBar: '#1E6B52',
+            loss: '#991B1B',
+            lossBar: '#9B2C2C',
+            bronze: '#9A7B2C',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js 4.4.1 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #F4F5F7;
+      --bg-surface: #FFFFFF;
+      --navy: #1B365D;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      --border-hairline: #D1D5DB;
+      --border-soft: #E5E7EB;
+      --profit: #166534;
+      --loss: #991B1B;
+      --bronze: #9A7B2C;
+    }
+
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* تنسيق الأرقام المالية والمحاسبية */
+    .num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+    }
+
+    /* شريط التمرير الكلاسيكي الهادئ */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3F4F6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* تبويبات كلاسيكية */
+    .tab-btn {
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn.active {
+      background-color: #1B365D;
+      color: #FFFFFF;
+      border-color: #1B365D;
+    }
+
+    /* إعدادات الطباعة لتبدو كتقرير تدقيق مالي رسمي */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+      body {
+        background-color: #FFFFFF !important;
+        color: #111827 !important;
+        font-size: 11px;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .report-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .ledger-scroll {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      canvas {
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-5 px-3 sm:px-6 lg:px-8">
+
+  <!-- إشعار بسيط غير مزعج بدلاً من alert -->
+  <div id="statusToast" class="no-print fixed bottom-5 left-5 z-50 hidden items-center gap-2 rounded border border-[#1B365D] bg-white px-4 py-2.5 text-xs font-bold text-[#1B365D] shadow-md">
+    <span class="inline-block h-2 w-2 rounded-full bg-[#166534]"></span>
+    <span id="statusToastText">تم تنفيذ العملية بنجاح</span>
+  </div>
+
+  <!-- ورقة التقرير الرئيسية (A4 / Institutional Report Sheet) -->
+  <main class="report-sheet mx-auto max-w-[1220px] rounded border border-[#D1D5DB] bg-white shadow-sm">
+
+    <!-- =================================================================== -->
+    <!-- 1. الترويسة الرسمية للتقرير (Letterhead Header) -->
+    <!-- =================================================================== -->
+    <header class="border-b-2 border-[#1B365D] px-5 py-6 sm:px-8">
+      <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <!-- العنوان الرسمي -->
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="h-8 w-1.5 bg-[#1B365D]"></div>
+            <div>
+              <h1 class="text-2xl font-extrabold tracking-tight text-[#1B365D] sm:text-[26px]">
+                تقرير الأداء المالي وكشف الحساب
+              </h1>
+              <p class="mt-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B7280]">
+                TRADING PERFORMANCE STATEMENT &amp; CLOSED POSITIONS AUDIT
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- أزرار الإجراءات الرسمية -->
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <button id="btnPrint" type="button" class="inline-flex items-center gap-2 rounded border border-[#1B365D] bg-[#1B365D] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#132642]">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            طباعة التقرير
+          </button>
+          <button id="btnExportCSV" type="button" class="inline-flex items-center gap-2 rounded border border-[#D1D5DB] bg-white px-4 py-2 text-xs font-bold text-[#1F2937] transition hover:border-[#1B365D] hover:text-[#1B365D]">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            تصدير CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط البيانات التعريفية للحساب -->
+      <div class="mt-5 grid grid-cols-1 divide-y divide-[#E5E7EB] rounded border border-[#E5E7EB] bg-[#F9FAFB] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+        <div class="px-4 py-2.5 sm:border-l sm:border-[#E5E7EB]">
+          <div class="text-[11px] font-medium text-[#6B7280]">اسم صاحب الحساب</div>
+          <div class="mt-0.5 text-xs font-bold text-[#1F2937]" dir="ltr" style="text-align: right;">FundedNext-EVA P1 - imran saad</div>
+        </div>
+        <div class="px-4 py-2.5 lg:border-l lg:border-[#E5E7EB]">
+          <div class="text-[11px] font-medium text-[#6B7280]">رقم ونوع الحساب</div>
+          <div class="mt-0.5 text-xs font-bold text-[#1B365D]">
+            <span class="num font-semibold">11504641</span>
+            <span class="mr-1 font-normal text-[#6B7280]">(USD, Real, Hedge)</span>
+          </div>
+        </div>
+        <div class="px-4 py-2.5 sm:border-l sm:border-t sm:border-[#E5E7EB] lg:border-t-0">
+          <div class="text-[11px] font-medium text-[#6B7280]">الشركة الوسيطة</div>
+          <div class="mt-0.5 text-xs font-bold text-[#1F2937]">FundedNext Ltd</div>
+        </div>
+        <div class="px-4 py-2.5 sm:border-t sm:border-[#E5E7EB] lg:border-t-0">
+          <div class="text-[11px] font-medium text-[#6B7280]">تاريخ إصدار التقرير</div>
+          <div class="mt-0.5 text-xs font-bold text-[#1F2937]"><span class="num">2026.11.27 09:00</span></div>
+        </div>
+      </div>
+
+      <!-- شريط التبديل الكلاسيكي بين الفترات -->
+      <div class="no-print mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="inline-flex flex-wrap overflow-hidden rounded border border-[#D1D5DB] bg-[#F9FAFB]" role="tablist" aria-label="نطاق التقرير">
+          <button type="button" data-period="all" class="tab-btn active border-l border-[#D1D5DB] px-4 py-2 text-xs font-bold">
+            السجل الكامل (107 صفقة)
+          </button>
+          <button type="button" data-period="phase1" class="tab-btn border-l border-[#D1D5DB] px-4 py-2 text-xs font-bold text-[#374151] hover:bg-[#F3F4F6]">
+            الفترة الأولى — سبتمبر 2025 (86 صفقة)
+          </button>
+          <button type="button" data-period="recovery" class="tab-btn px-4 py-2 text-xs font-bold text-[#374151] hover:bg-[#F3F4F6]">
+            فترة الإنقاذ — نوفمبر 2026 (21 صفقة)
+          </button>
+        </div>
+        <div id="periodSummaryLine" class="text-xs font-medium text-[#6B7280]">
+          النطاق المعروض: السجل الكامل للحساب (2025.09.01 — 2026.11.27)
+        </div>
+      </div>
+    </header>
+
+    <!-- محتوى التقرير -->
+    <div class="space-y-7 px-5 py-6 sm:px-8">
+
+      <!-- ================================================================= -->
+      <!-- 2. الملخص المالي التنفيذي (Executive Financial Summary Grid 4x2) -->
+      <!-- ================================================================= -->
+      <section class="print-break-avoid">
+        <div class="mb-3 flex items-center justify-between border-b border-[#E5E7EB] pb-2">
+          <h2 class="text-sm font-extrabold text-[#1B365D]">أولاً: الملخص المالي التنفيذي</h2>
+          <span class="font-mono text-[10px] uppercase tracking-wider text-[#6B7280]">EXECUTIVE FINANCIAL SUMMARY</span>
+        </div>
+
+        <div class="grid grid-cols-1 overflow-hidden rounded border border-[#D1D5DB] bg-[#D1D5DB] gap-px sm:grid-cols-2 lg:grid-cols-4">
+          <!-- الخلية 1: الرصيد الابتدائي -->
+          <div class="bg-white p-4">
+            <div class="text-xs font-medium text-[#6B7280]">الرصيد الابتدائي</div>
+            <div id="kpiInitialBal" class="mt-1.5 text-xl font-bold text-[#1F2937]"><span class="num">$5,000.00</span></div>
+            <div id="kpiInitialNote" class="mt-1 text-[11px] text-[#6B7280]">رأس المال الأساسي للحساب</div>
+          </div>
+
+          <!-- الخلية 2: الرصيد النهائي -->
+          <div class="bg-white p-4">
+            <div class="text-xs font-medium text-[#6B7280]">الرصيد النهائي</div>
+            <div id="kpiEndingBal" class="mt-1.5 text-xl font-bold text-[#1B365D]"><span class="num">$4,929.65</span></div>
+            <div id="kpiEndingNote" class="mt-1 text-[11px] text-[#6B7280]">حسب آخر صفقة مغلقة</div>
+          </div>
+
+          <!-- الخلية 3: صافي الربح / الخسارة -->
+          <div class="bg-white p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#6B7280]">صافي الربح / الخسارة</span>
+              <span id="kpiNetPct" class="num rounded border border-[#E5E7EB] bg-[#F9FAFB] px-1.5 py-0.5 text-[11px] font-semibold text-[#991B1B]">-1.41%</span>
+            </div>
+            <div id="kpiNetVal" class="mt-1.5 text-xl font-bold text-[#991B1B]"><span class="num">-$70.35</span></div>
+            <div id="kpiAvgTrade" class="mt-1 text-[11px] text-[#6B7280]">متوسط الصفقة: <span class="num">-$0.66</span></div>
+          </div>
+
+          <!-- الخلية 4: أقصى تراجع -->
+          <div class="bg-white p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#6B7280]">أقصى تراجع (Max Drawdown)</span>
+              <span id="kpiMaxDDPct" class="num rounded border border-[#E5E7EB] bg-[#F9FAFB] px-1.5 py-0.5 text-[11px] font-semibold text-[#991B1B]">-8.35%</span>
+            </div>
+            <div id="kpiMaxDDVal" class="mt-1.5 text-xl font-bold text-[#991B1B]"><span class="num">-$428.47</span></div>
+            <div id="kpiMaxDDNote" class="mt-1 text-[11px] text-[#6B7280]">تقرير MT5 الرسمي: <span class="num">-$428.54 (8.35%)</span></div>
+          </div>
+
+          <!-- الخلية 5: إجمالي الأرباح / الخسائر -->
+          <div class="bg-white p-4">
+            <div class="text-xs font-medium text-[#6B7280]">إجمالي الأرباح / الخسائر (الصافية)</div>
+            <div class="mt-1.5 flex items-baseline justify-between gap-2">
+              <span id="kpiGrossProfit" class="num text-base font-bold text-[#166534]">+$1,276.56</span>
+              <span class="text-xs text-[#9CA3AF]">/</span>
+              <span id="kpiGrossLoss" class="num text-base font-bold text-[#991B1B]">-$1,346.91</span>
+            </div>
+            <div id="kpiAvgWinLoss" class="mt-1 text-[11px] text-[#6B7280]">متوسط ربح <span class="num">+$38.68</span> | خسارة <span class="num">-$18.20</span></div>
+          </div>
+
+          <!-- الخلية 6: نسبة النجاح -->
+          <div class="bg-white p-4">
+            <div class="text-xs font-medium text-[#6B7280]">نسبة النجاح (Win Rate)</div>
+            <div id="kpiWinRate" class="mt-1.5 text-xl font-bold text-[#1F2937]"><span class="num">30.84%</span></div>
+            <div id="kpiWinLossCounts" class="mt-1 text-[11px] text-[#6B7280]">رابحة: <strong class="text-[#166534]"><span class="num">33</span></strong> | خاسرة: <strong class="text-[#991B1B]"><span class="num">74</span></strong></div>
+          </div>
+
+          <!-- الخلية 7: عامل الربح -->
+          <div class="bg-white p-4">
+            <div class="text-xs font-medium text-[#6B7280]">عامل الربح (Profit Factor)</div>
+            <div id="kpiProfitFactor" class="mt-1.5 text-xl font-bold text-[#1F2937]"><span class="num">0.95</span></div>
+            <div id="kpiPayoffRatio" class="mt-1 text-[11px] text-[#6B7280]">نسبة العائد للمخاطرة: <span class="num">2.13</span></div>
+          </div>
+
+          <!-- الخلية 8: متوسط حجم العقد والعمولات -->
+          <div class="bg-white p-4">
+            <div class="text-xs font-medium text-[#6B7280]">متوسط الحجم والعمولات</div>
+            <div class="mt-1.5 flex items-baseline justify-between">
+              <span id="kpiAvgLot" class="num text-xl font-bold text-[#1F2937]">0.060</span>
+              <span id="kpiTotalFees" class="num text-sm font-semibold text-[#9A7B2C]">-$49.74</span>
+            </div>
+            <div id="kpiFeesDetail" class="mt-1 text-[11px] text-[#6B7280]">عمولة <span class="num">-$44.39</span> | سواب <span class="num">-$5.35</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 3. الشارت الرئيسي: منحنى الرصيد (Classic Balance / Equity Curve) -->
+      <!-- ================================================================= -->
+      <section class="print-break-avoid rounded border border-[#D1D5DB] bg-white p-5">
+        <div class="mb-4 flex flex-col gap-2 border-b border-[#E5E7EB] pb-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#1B365D]">ثانياً: منحنى تطور الرصيد (Balance Curve)</h2>
+            <p class="mt-0.5 text-xs text-[#6B7280]">مسار الرصيد المغلق عبر الصفقات المتتابعة مع خط رأس المال المرجعي (<span class="num">$5,000.00</span>)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-[11px] font-medium text-[#4B5563]">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="inline-block h-0.5 w-4 bg-[#1B365D]"></span>
+              منحنى الرصيد
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="inline-block h-0.5 w-4 border-t border-dashed border-[#9A7B2C]"></span>
+              رأس المال ($5,000)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="inline-block h-2 w-2 rounded-full bg-[#166534]"></span>
+              القمة / الإنقاذ
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="inline-block h-2 w-2 rounded-full bg-[#991B1B]"></span>
+              أدنى قاع
+            </span>
+          </div>
+        </div>
+        <div class="relative h-[320px] w-full sm:h-[380px]">
+          <canvas id="balanceChart"></canvas>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 4. الشارتات الثانوية: التراجع + صافي كل صفقة -->
+      <!-- ================================================================= -->
+      <section class="print-break-avoid grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- شارت التراجع (Underwater Drawdown) -->
+        <div class="rounded border border-[#D1D5DB] bg-white p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-[#1B365D]">منحنى التراجع (Underwater Drawdown)</h2>
+              <p class="mt-0.5 text-xs text-[#6B7280]">الانخفاض المسجل عن أعلى قمة سابقة للرصيد</p>
+            </div>
+            <div class="no-print inline-flex overflow-hidden rounded border border-[#D1D5DB] bg-[#F9FAFB]">
+              <button id="btnDDUsd" type="button" class="border-l border-[#D1D5DB] bg-[#1B365D] px-2.5 py-1 text-[11px] font-bold text-white">
+                دولار ($)
+              </button>
+              <button id="btnDDPct" type="button" class="px-2.5 py-1 text-[11px] font-bold text-[#4B5563] hover:bg-[#F3F4F6]">
+                نسبة (%)
+              </button>
+            </div>
+          </div>
+          <div class="relative h-[250px] w-full">
+            <canvas id="drawdownChart"></canvas>
+          </div>
+        </div>
+
+        <!-- شارت صافي الربح والخسارة لكل صفقة -->
+        <div class="rounded border border-[#D1D5DB] bg-white p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-[#1B365D]">صافي الربح والخسارة لكل صفقة</h2>
+              <p class="mt-0.5 text-xs text-[#6B7280]">توزيع نتائج الصفقات الفردية بعد خصم العمولات والسواب</p>
+            </div>
+            <div id="bestWorstLabel" class="flex items-center gap-3 text-[11px] font-medium">
+              <span class="text-[#166534]">أعلى ربح: <strong class="num">+$189.05</strong></span>
+              <span class="text-[#991B1B]">أكبر خسارة: <strong class="num">-$55.40</strong></span>
+            </div>
+          </div>
+          <div class="relative h-[250px] w-full">
+            <canvas id="pnlChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 5. قسم التحليل المقارن وتوزيع الأدوات المالية -->
+      <!-- ================================================================= -->
+      <section class="print-break-avoid grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- جدول المقارنة الرسمي: سبتمبر 2025 مقابل نوفمبر 2026 -->
+        <div class="rounded border border-[#D1D5DB] bg-white p-5">
+          <div class="mb-3 border-b border-[#E5E7EB] pb-2.5">
+            <h2 class="text-sm font-extrabold text-[#1B365D]">ثالثاً: مقارنة الأداء — سبتمبر 2025 مقابل فترة الإنقاذ نوفمبر 2026</h2>
+            <p class="mt-0.5 text-xs text-[#6B7280]">تقييم موضوعي للتحول في إدارة المخاطر والنتائج بين الفترتين</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-right text-xs">
+              <thead>
+                <tr class="border-y border-[#D1D5DB] bg-[#F3F4F6] text-[#1B365D]">
+                  <th class="px-3 py-2.5 font-bold">المؤشر المالي</th>
+                  <th class="px-3 py-2.5 font-bold">سبتمبر 2025 (الأولى)</th>
+                  <th class="px-3 py-2.5 font-bold">نوفمبر 2026 (الإنقاذ)</th>
+                </tr>
+              </thead>
+              <tbody id="comparisonTableBody" class="divide-y divide-[#E5E7EB] text-[#1F2937]">
+                <!-- يتم التعبئة ديناميكياً من البيانات الدقيقة -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- جدول توزيع الأداء حسب الرمز والاتجاه -->
+        <div class="rounded border border-[#D1D5DB] bg-white p-5">
+          <div class="mb-3 flex items-center justify-between border-b border-[#E5E7EB] pb-2.5">
+            <div>
+              <h2 class="text-sm font-extrabold text-[#1B365D]">توزيع الأداء حسب الرمز والاتجاه</h2>
+              <p class="mt-0.5 text-xs text-[#6B7280]">ملخص الصفقات المغلقة وفقاً للنطاق الزمني المختار</p>
+            </div>
+            <span id="breakdownScopeBadge" class="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-2 py-0.5 text-[11px] font-bold text-[#1B365D]">السجل الكامل</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-right text-xs">
+              <thead>
+                <tr class="border-y border-[#D1D5DB] bg-[#F3F4F6] text-[#1B365D]">
+                  <th class="px-3 py-2 font-bold">الأداة / الاتجاه</th>
+                  <th class="px-3 py-2 font-bold">الصفقات</th>
+                  <th class="px-3 py-2 font-bold">نسبة النجاح</th>
+                  <th class="px-3 py-2 font-bold">إجمالي الحجم</th>
+                  <th class="px-3 py-2 font-bold">صافي النتيجة</th>
+                </tr>
+              </thead>
+              <tbody id="symbolDirectionBody" class="divide-y divide-[#E5E7EB] text-[#1F2937]">
+                <!-- يتم التعبئة ديناميكياً -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 6. دفتر سجل الصفقات المغلقة (Closed Positions Ledger) -->
+      <!-- ================================================================= -->
+      <section class="rounded border border-[#D1D5DB] bg-white p-5">
+        <div class="mb-4 flex flex-col gap-3 border-b border-[#E5E7EB] pb-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#1B365D]">رابعاً: سجل الصفقات المغلقة (Closed Positions Ledger)</h2>
+            <p id="ledgerCountText" class="mt-0.5 text-xs text-[#6B7280]">عرض 107 من أصل 107 صفقة مغلقة</p>
+          </div>
+
+          <!-- أدوات الفلترة والبحث -->
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <input id="searchInput" type="text" placeholder="بحث برقم الصفقة أو التاريخ..." class="w-full rounded border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs text-[#1F2937] placeholder-[#9CA3AF] focus:border-[#1B365D] focus:outline-none sm:w-44" />
+
+            <select id="symbolFilter" class="rounded border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1F2937] focus:border-[#1B365D] focus:outline-none">
+              <option value="all">جميع الرموز</option>
+              <option value="XAUUSD">XAUUSD</option>
+              <option value="USDJPY">USDJPY</option>
+              <option value="EURUSD">EURUSD</option>
+              <option value="EURJPY">EURJPY</option>
+              <option value="EURGBP">EURGBP</option>
+              <option value="AUDJPY">AUDJPY</option>
+            </select>
+
+            <select id="dirFilter" class="rounded border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1F2937] focus:border-[#1B365D] focus:outline-none">
+              <option value="all">الكل (شراء / بيع)</option>
+              <option value="buy">شراء (Buy)</option>
+              <option value="sell">بيع (Sell)</option>
+            </select>
+
+            <select id="resultFilter" class="rounded border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1F2937] focus:border-[#1B365D] focus:outline-none">
+              <option value="all">الكل (النتيجة)</option>
+              <option value="win">صفقات رابحة (+)</option>
+              <option value="loss">صفقات خاسرة (-)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ledger-scroll max-h-[520px] overflow-auto rounded border border-[#E5E7EB]">
+          <table class="w-full border-collapse text-right text-xs">
+            <thead class="sticky top-0 z-10 border-b border-[#D1D5DB] bg-[#F3F4F6] text-[#1B365D]">
+              <tr>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">#</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">وقت الإغلاق</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">الرمز</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">النوع</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">الحجم</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">سعر الدخول</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">سعر الإغلاق</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">العمولة / السواب</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">صافي الربح</th>
+                <th class="whitespace-nowrap px-3 py-2.5 font-bold">الرصيد</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody" class="divide-y divide-[#E5E7EB]">
+              <!-- يتم التعبئة عبر JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- التذييل الرسمي -->
+      <footer class="flex flex-col items-center justify-between gap-2 border-t border-[#D1D5DB] pt-4 text-[11px] text-[#6B7280] sm:flex-row">
+        <div>
+          كشف حساب رسمي مُدقّق — حساب <strong class="text-[#1B365D]">FundedNext #11504641</strong> (إجمالي الصفقات المغلقة: 107 صفقة).
+        </div>
+        <div class="num">
+          Initial: $5,000.00 | Ending: $4,929.65 | Net: -$70.35
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. البيانات الدقيقة والمحققة لكافة الصفقات المغلقة (107 صفقة)
+    // =========================================================================
+    const INITIAL_CAPITAL = 5000.00;
+    const TRADES = [{"id":1,"t":"2025.09.01 03:31:06","ot":"2025.09.01 03:27:30","s":"XAUUSD","dir":"buy","v":0.05,"op":3444.91,"cp":3444.89,"p":-0.1,"c":-0.35,"sw":0.0,"net":-0.45,"bal":4999.55,"dd":0.0,"ddp":0.0},{"id":2,"t":"2025.09.01 04:04:34","ot":"2025.09.01 03:32:21","s":"XAUUSD","dir":"buy","v":0.05,"op":3445.63,"cp":3442.44,"p":-15.95,"c":-0.35,"sw":0.0,"net":-16.3,"bal":4983.25,"dd":-16.3,"ddp":-0.33},{"id":3,"t":"2025.09.01 04:43:11","ot":"2025.09.01 04:08:24","s":"XAUUSD","dir":"sell","v":0.05,"op":3441.37,"cp":3445.92,"p":-22.75,"c":-0.35,"sw":0.0,"net":-23.1,"bal":4960.15,"dd":-39.4,"ddp":-0.79},{"id":4,"t":"2025.09.01 04:48:31","ot":"2025.09.01 04:06:04","s":"EURUSD","dir":"sell","v":0.05,"op":1.16949,"cp":1.16948,"p":0.05,"c":-0.35,"sw":0.0,"net":-0.3,"bal":4959.85,"dd":-39.7,"ddp":-0.79},{"id":5,"t":"2025.09.01 04:55:05","ot":"2025.09.01 04:53:08","s":"USDJPY","dir":"sell","v":0.05,"op":147.27,"cp":147.32,"p":-1.7,"c":-0.35,"sw":0.0,"net":-2.05,"bal":4957.8,"dd":-41.75,"ddp":-0.84},{"id":6,"t":"2025.09.01 05:10:59","ot":"2025.09.01 04:55:53","s":"XAUUSD","dir":"buy","v":0.05,"op":3450.79,"cp":3463.19,"p":62.0,"c":-0.35,"sw":0.0,"net":61.65,"bal":5019.45,"dd":0.0,"ddp":0.0},{"id":7,"t":"2025.09.01 05:19:04","ot":"2025.09.01 05:15:57","s":"XAUUSD","dir":"sell","v":0.05,"op":3456.35,"cp":3460.11,"p":-18.8,"c":-0.35,"sw":0.0,"net":-19.15,"bal":5000.3,"dd":-19.15,"ddp":-0.38},{"id":8,"t":"2025.09.01 05:21:32","ot":"2025.09.01 05:19:11","s":"XAUUSD","dir":"buy","v":0.05,"op":3460.89,"cp":3459.09,"p":-9.0,"c":-0.35,"sw":0.0,"net":-9.35,"bal":4990.95,"dd":-28.5,"ddp":-0.57},{"id":9,"t":"2025.09.01 05:42:05","ot":"2025.09.01 05:22:58","s":"XAUUSD","dir":"buy","v":0.05,"op":3461.48,"cp":3473.58,"p":60.5,"c":-0.35,"sw":0.0,"net":60.15,"bal":5051.1,"dd":0.0,"ddp":0.0},{"id":10,"t":"2025.09.01 08:59:40","ot":"2025.09.01 08:56:36","s":"XAUUSD","dir":"buy","v":0.05,"op":3481.05,"cp":3477.76,"p":-16.45,"c":-0.35,"sw":0.0,"net":-16.8,"bal":5034.3,"dd":-16.8,"ddp":-0.33},{"id":11,"t":"2025.09.01 09:09:31","ot":"2025.09.01 09:03:10","s":"XAUUSD","dir":"sell","v":0.05,"op":3478.63,"cp":3480.88,"p":-11.25,"c":-0.35,"sw":0.0,"net":-11.6,"bal":5022.7,"dd":-28.4,"ddp":-0.56},{"id":12,"t":"2025.09.01 09:26:10","ot":"2025.09.01 09:09:36","s":"XAUUSD","dir":"buy","v":0.05,"op":3480.84,"cp":3484.56,"p":18.6,"c":-0.35,"sw":0.0,"net":18.25,"bal":5040.95,"dd":-10.15,"ddp":-0.2},{"id":13,"t":"2025.09.01 09:33:11","ot":"2025.09.01 09:30:10","s":"XAUUSD","dir":"sell","v":0.05,"op":3485.18,"cp":3487.11,"p":-9.65,"c":-0.35,"sw":0.0,"net":-10.0,"bal":5030.95,"dd":-20.15,"ddp":-0.4},{"id":14,"t":"2025.09.01 10:30:32","ot":"2025.09.01 10:11:30","s":"AUDJPY","dir":"sell","v":0.05,"op":96.122,"cp":96.234,"p":-3.81,"c":-0.35,"sw":0.0,"net":-4.16,"bal":5026.79,"dd":-24.31,"ddp":-0.48},{"id":15,"t":"2025.09.02 03:52:12","ot":"2025.09.02 03:18:11","s":"XAUUSD","dir":"buy","v":0.05,"op":3482.42,"cp":3478.18,"p":-21.2,"c":-0.35,"sw":0.0,"net":-21.55,"bal":5005.24,"dd":-45.86,"ddp":-0.91},{"id":16,"t":"2025.09.02 04:11:19","ot":"2025.09.02 04:04:33","s":"XAUUSD","dir":"sell","v":0.05,"op":3479.18,"cp":3485.23,"p":-30.25,"c":-0.35,"sw":0.0,"net":-30.6,"bal":4974.64,"dd":-76.46,"ddp":-1.51},{"id":17,"t":"2025.09.02 04:38:40","ot":"2025.09.02 04:29:42","s":"XAUUSD","dir":"buy","v":0.05,"op":3498.01,"cp":3498.01,"p":0.0,"c":-0.35,"sw":0.0,"net":-0.35,"bal":4974.29,"dd":-76.81,"ddp":-1.52},{"id":18,"t":"2025.09.02 04:48:39","ot":"2025.09.02 04:41:12","s":"XAUUSD","dir":"buy","v":0.05,"op":3499.74,"cp":3500.39,"p":3.25,"c":-0.35,"sw":0.0,"net":2.9,"bal":4977.19,"dd":-73.91,"ddp":-1.46},{"id":19,"t":"2025.09.02 04:50:35","ot":"2025.09.02 04:49:24","s":"XAUUSD","dir":"sell","v":0.05,"op":3496.44,"cp":3491.84,"p":23.0,"c":-0.35,"sw":0.0,"net":22.65,"bal":4999.84,"dd":-51.26,"ddp":-1.01},{"id":20,"t":"2025.09.02 04:56:08","ot":"2025.09.02 04:54:12","s":"XAUUSD","dir":"sell","v":0.05,"op":3491.05,"cp":3495.68,"p":-23.15,"c":-0.35,"sw":0.0,"net":-23.5,"bal":4976.34,"dd":-74.76,"ddp":-1.48},{"id":21,"t":"2025.09.02 05:16:22","ot":"2025.09.02 04:56:17","s":"XAUUSD","dir":"buy","v":0.05,"op":3496.14,"cp":3493.5,"p":-13.2,"c":-0.35,"sw":0.0,"net":-13.55,"bal":4962.79,"dd":-88.31,"ddp":-1.75},{"id":22,"t":"2025.09.02 08:58:08","ot":"2025.09.02 05:17:03","s":"XAUUSD","dir":"sell","v":0.05,"op":3493.73,"cp":3493.72,"p":0.05,"c":-0.35,"sw":0.0,"net":-0.3,"bal":4962.49,"dd":-88.61,"ddp":-1.75},{"id":23,"t":"2025.09.02 14:29:54","ot":"2025.09.02 13:32:39","s":"XAUUSD","dir":"buy","v":0.05,"op":3482.11,"cp":3479.48,"p":-13.15,"c":-0.35,"sw":0.0,"net":-13.5,"bal":4948.99,"dd":-102.11,"ddp":-2.02},{"id":24,"t":"2025.09.02 14:38:59","ot":"2025.09.02 14:30:05","s":"XAUUSD","dir":"sell","v":0.05,"op":3479.75,"cp":3481.56,"p":-9.05,"c":-0.35,"sw":0.0,"net":-9.4,"bal":4939.59,"dd":-111.51,"ddp":-2.21},{"id":25,"t":"2025.09.02 15:15:45","ot":"2025.09.02 14:39:38","s":"XAUUSD","dir":"buy","v":0.05,"op":3482.86,"cp":3489.64,"p":33.9,"c":-0.35,"sw":0.0,"net":33.55,"bal":4973.14,"dd":-77.96,"ddp":-1.54},{"id":26,"t":"2025.09.02 16:30:06","ot":"2025.09.02 16:08:20","s":"XAUUSD","dir":"sell","v":0.05,"op":3478.87,"cp":3487.4,"p":-42.65,"c":-0.35,"sw":0.0,"net":-43.0,"bal":4930.14,"dd":-120.96,"ddp":-2.39},{"id":27,"t":"2025.09.02 16:41:45","ot":"2025.09.02 16:31:24","s":"XAUUSD","dir":"sell","v":0.05,"op":3482.39,"cp":3488.76,"p":-31.85,"c":-0.35,"sw":0.0,"net":-32.2,"bal":4897.94,"dd":-153.16,"ddp":-3.03},{"id":28,"t":"2025.09.02 20:55:58","ot":"2025.09.02 16:44:47","s":"XAUUSD","dir":"buy","v":0.05,"op":3490.45,"cp":3528.33,"p":189.4,"c":-0.35,"sw":0.0,"net":189.05,"bal":5086.99,"dd":0.0,"ddp":0.0},{"id":29,"t":"2025.09.03 13:49:15","ot":"2025.09.03 13:45:04","s":"XAUUSD","dir":"sell","v":0.1,"op":3535.12,"cp":3539.02,"p":-39.0,"c":-0.7,"sw":0.0,"net":-39.7,"bal":5047.29,"dd":-39.7,"ddp":-0.78},{"id":30,"t":"2025.09.03 14:13:15","ot":"2025.09.03 13:49:51","s":"XAUUSD","dir":"buy","v":0.1,"op":3539.16,"cp":3547.5,"p":83.4,"c":-0.7,"sw":0.0,"net":82.7,"bal":5129.99,"dd":0.0,"ddp":0.0},{"id":31,"t":"2025.09.04 15:36:39","ot":"2025.09.04 13:34:37","s":"XAUUSD","dir":"buy","v":0.05,"op":3542.12,"cp":3542.12,"p":0.0,"c":-0.35,"sw":0.0,"net":-0.35,"bal":5129.64,"dd":-0.35,"ddp":-0.01},{"id":32,"t":"2025.09.04 16:04:20","ot":"2025.09.04 15:43:34","s":"XAUUSD","dir":"buy","v":0.05,"op":3547.52,"cp":3541.63,"p":-29.45,"c":-0.35,"sw":0.0,"net":-29.8,"bal":5099.84,"dd":-30.15,"ddp":-0.59},{"id":33,"t":"2025.09.04 17:30:12","ot":"2025.09.04 17:22:02","s":"XAUUSD","dir":"sell","v":0.05,"op":3536.17,"cp":3542.51,"p":-31.7,"c":-0.35,"sw":0.0,"net":-32.05,"bal":5067.79,"dd":-62.2,"ddp":-1.21},{"id":34,"t":"2025.09.04 20:35:17","ot":"2025.09.04 18:48:13","s":"XAUUSD","dir":"buy","v":0.05,"op":3551.18,"cp":3545.03,"p":-30.75,"c":-0.35,"sw":0.0,"net":-31.1,"bal":5036.69,"dd":-93.3,"ddp":-1.82},{"id":35,"t":"2025.09.04 22:23:09","ot":"2025.09.04 20:40:04","s":"XAUUSD","dir":"sell","v":0.05,"op":3545.71,"cp":3549.65,"p":-19.7,"c":-0.35,"sw":0.0,"net":-20.05,"bal":5016.64,"dd":-113.35,"ddp":-2.21},{"id":36,"t":"2025.09.04 22:56:08","ot":"2025.09.04 22:53:57","s":"XAUUSD","dir":"sell","v":0.05,"op":3548.94,"cp":3550.48,"p":-7.7,"c":-0.35,"sw":0.0,"net":-8.05,"bal":5008.59,"dd":-121.4,"ddp":-2.37},{"id":37,"t":"2025.09.04 23:24:00","ot":"2025.09.04 22:56:33","s":"XAUUSD","dir":"buy","v":0.05,"op":3550.45,"cp":3548.73,"p":-8.6,"c":-0.35,"sw":0.0,"net":-8.95,"bal":4999.64,"dd":-130.35,"ddp":-2.54},{"id":38,"t":"2025.09.05 15:30:25","ot":"2025.09.05 15:27:45","s":"XAUUSD","dir":"buy","v":0.05,"op":3551.9,"cp":3570.86,"p":94.8,"c":-0.35,"sw":0.0,"net":94.45,"bal":5094.09,"dd":-35.9,"ddp":-0.7},{"id":39,"t":"2025.09.08 04:09:12","ot":"2025.09.08 03:43:04","s":"XAUUSD","dir":"buy","v":0.05,"op":3589.89,"cp":3590.01,"p":0.6,"c":-0.35,"sw":0.0,"net":0.25,"bal":5094.34,"dd":-35.65,"ddp":-0.69},{"id":40,"t":"2025.09.08 04:26:01","ot":"2025.09.08 04:11:06","s":"XAUUSD","dir":"sell","v":0.05,"op":3587.3,"cp":3590.64,"p":-16.7,"c":-0.35,"sw":0.0,"net":-17.05,"bal":5077.29,"dd":-52.7,"ddp":-1.03},{"id":41,"t":"2025.09.08 04:39:07","ot":"2025.09.08 04:26:35","s":"XAUUSD","dir":"sell","v":0.05,"op":3588.58,"cp":3588.48,"p":0.5,"c":-0.35,"sw":0.0,"net":0.15,"bal":5077.44,"dd":-52.55,"ddp":-1.02},{"id":42,"t":"2025.09.08 05:09:29","ot":"2025.09.08 05:06:22","s":"XAUUSD","dir":"buy","v":0.05,"op":3593.01,"cp":3589.77,"p":-16.2,"c":-0.35,"sw":0.0,"net":-16.55,"bal":5060.89,"dd":-69.1,"ddp":-1.35},{"id":43,"t":"2025.09.08 05:33:06","ot":"2025.09.08 05:13:35","s":"XAUUSD","dir":"buy","v":0.05,"op":3588.16,"cp":3589.39,"p":6.15,"c":-0.35,"sw":0.0,"net":5.8,"bal":5066.69,"dd":-63.3,"ddp":-1.23},{"id":44,"t":"2025.09.08 05:43:10","ot":"2025.09.08 05:34:19","s":"XAUUSD","dir":"buy","v":0.1,"op":3591.78,"cp":3588.19,"p":-35.9,"c":-0.7,"sw":0.0,"net":-36.6,"bal":5030.09,"dd":-99.9,"ddp":-1.95},{"id":45,"t":"2025.09.08 05:53:01","ot":"2025.09.08 05:43:53","s":"XAUUSD","dir":"sell","v":0.1,"op":3587.86,"cp":3591.69,"p":-38.3,"c":-0.7,"sw":0.0,"net":-39.0,"bal":4991.09,"dd":-138.9,"ddp":-2.71},{"id":46,"t":"2025.09.08 11:57:42","ot":"2025.09.08 11:17:36","s":"XAUUSD","dir":"buy","v":0.1,"op":3610.11,"cp":3610.09,"p":-0.2,"c":-0.7,"sw":0.0,"net":-0.9,"bal":4990.19,"dd":-139.8,"ddp":-2.73},{"id":47,"t":"2025.09.08 12:27:20","ot":"2025.09.08 12:05:37","s":"XAUUSD","dir":"buy","v":0.1,"op":3612.04,"cp":3612.8,"p":7.6,"c":-0.7,"sw":0.0,"net":6.9,"bal":4997.09,"dd":-132.9,"ddp":-2.59},{"id":48,"t":"2025.09.08 14:32:59","ot":"2025.09.08 13:44:00","s":"XAUUSD","dir":"sell","v":0.1,"op":3615.91,"cp":3618.48,"p":-25.7,"c":-0.7,"sw":0.0,"net":-26.4,"bal":4970.69,"dd":-159.3,"ddp":-3.11},{"id":49,"t":"2025.09.08 18:27:13","ot":"2025.09.08 18:22:27","s":"XAUUSD","dir":"sell","v":0.1,"op":3641.28,"cp":3637.52,"p":37.6,"c":-0.7,"sw":0.0,"net":36.9,"bal":5007.59,"dd":-122.4,"ddp":-2.39},{"id":50,"t":"2025.09.08 20:05:23","ot":"2025.09.08 18:49:06","s":"XAUUSD","dir":"buy","v":0.1,"op":3639.07,"cp":3635.56,"p":-35.1,"c":-0.7,"sw":0.0,"net":-35.8,"bal":4971.79,"dd":-158.2,"ddp":-3.08},{"id":51,"t":"2025.09.08 20:58:30","ot":"2025.09.08 20:22:31","s":"XAUUSD","dir":"buy","v":0.05,"op":3636.81,"cp":3633.33,"p":-17.4,"c":-0.35,"sw":0.0,"net":-17.75,"bal":4954.04,"dd":-175.95,"ddp":-3.43},{"id":52,"t":"2025.09.09 01:34:04","ot":"2025.09.08 21:51:43","s":"XAUUSD","dir":"buy","v":0.05,"op":3636.0,"cp":3629.84,"p":-30.8,"c":-0.35,"sw":-2.18,"net":-33.33,"bal":4920.71,"dd":-209.28,"ddp":-4.08},{"id":53,"t":"2025.09.09 02:49:14","ot":"2025.09.09 01:58:50","s":"XAUUSD","dir":"sell","v":0.05,"op":3629.49,"cp":3632.41,"p":-14.6,"c":-0.35,"sw":0.0,"net":-14.95,"bal":4905.76,"dd":-224.23,"ddp":-4.37},{"id":54,"t":"2025.09.09 05:50:13","ot":"2025.09.09 03:55:07","s":"XAUUSD","dir":"buy","v":0.05,"op":3639.87,"cp":3650.65,"p":53.9,"c":-0.35,"sw":0.0,"net":53.55,"bal":4959.31,"dd":-170.68,"ddp":-3.33},{"id":55,"t":"2025.09.09 05:59:37","ot":"2025.09.09 05:53:16","s":"XAUUSD","dir":"sell","v":0.1,"op":3648.17,"cp":3647.98,"p":1.9,"c":-0.7,"sw":0.0,"net":1.2,"bal":4960.51,"dd":-169.48,"ddp":-3.3},{"id":56,"t":"2025.09.09 11:53:45","ot":"2025.09.09 11:33:58","s":"XAUUSD","dir":"buy","v":0.1,"op":3646.92,"cp":3646.95,"p":0.3,"c":-0.7,"sw":0.0,"net":-0.4,"bal":4960.11,"dd":-169.88,"ddp":-3.31},{"id":57,"t":"2025.09.09 12:04:39","ot":"2025.09.09 11:57:47","s":"XAUUSD","dir":"buy","v":0.1,"op":3648.7,"cp":3648.7,"p":0.0,"c":-0.7,"sw":0.0,"net":-0.7,"bal":4959.41,"dd":-170.58,"ddp":-3.33},{"id":58,"t":"2025.09.09 12:19:01","ot":"2025.09.09 12:10:11","s":"XAUUSD","dir":"buy","v":0.1,"op":3650.88,"cp":3656.12,"p":52.4,"c":-0.7,"sw":0.0,"net":51.7,"bal":5011.11,"dd":-118.88,"ddp":-2.32},{"id":59,"t":"2025.09.09 12:29:12","ot":"2025.09.09 12:24:32","s":"XAUUSD","dir":"buy","v":0.1,"op":3656.1,"cp":3653.97,"p":-21.3,"c":-0.7,"sw":0.0,"net":-22.0,"bal":4989.11,"dd":-140.88,"ddp":-2.75},{"id":60,"t":"2025.09.09 13:09:25","ot":"2025.09.09 13:03:02","s":"XAUUSD","dir":"buy","v":0.1,"op":3655.75,"cp":3652.17,"p":-35.8,"c":-0.7,"sw":0.0,"net":-36.5,"bal":4952.61,"dd":-177.38,"ddp":-3.46},{"id":61,"t":"2025.09.09 15:21:44","ot":"2025.09.09 15:13:15","s":"XAUUSD","dir":"buy","v":0.1,"op":3653.94,"cp":3650.08,"p":-38.6,"c":-0.7,"sw":0.0,"net":-39.3,"bal":4913.31,"dd":-216.68,"ddp":-4.22},{"id":62,"t":"2025.09.09 15:24:36","ot":"2025.09.09 15:22:36","s":"XAUUSD","dir":"sell","v":0.1,"op":3649.98,"cp":3650.75,"p":-7.7,"c":-0.7,"sw":0.0,"net":-8.4,"bal":4904.91,"dd":-225.08,"ddp":-4.39},{"id":63,"t":"2025.09.09 15:38:43","ot":"2025.09.09 15:24:41","s":"XAUUSD","dir":"buy","v":0.1,"op":3650.6,"cp":3646.54,"p":-40.6,"c":-0.7,"sw":0.0,"net":-41.3,"bal":4863.61,"dd":-266.38,"ddp":-5.19},{"id":64,"t":"2025.09.10 04:29:44","ot":"2025.09.10 04:22:26","s":"XAUUSD","dir":"buy","v":0.1,"op":3623.99,"cp":3621.49,"p":-25.0,"c":-0.7,"sw":0.0,"net":-25.7,"bal":4837.91,"dd":-292.08,"ddp":-5.69},{"id":65,"t":"2025.09.10 04:39:15","ot":"2025.09.10 04:30:57","s":"XAUUSD","dir":"sell","v":0.1,"op":3624.05,"cp":3629.52,"p":-54.7,"c":-0.7,"sw":0.0,"net":-55.4,"bal":4782.51,"dd":-347.48,"ddp":-6.77},{"id":66,"t":"2025.09.10 04:58:17","ot":"2025.09.10 04:40:12","s":"XAUUSD","dir":"buy","v":0.1,"op":3628.4,"cp":3630.73,"p":23.3,"c":-0.7,"sw":0.0,"net":22.6,"bal":4805.11,"dd":-324.88,"ddp":-6.33},{"id":67,"t":"2025.09.10 05:06:02","ot":"2025.09.10 04:58:25","s":"XAUUSD","dir":"sell","v":0.1,"op":3630.62,"cp":3632.91,"p":-22.9,"c":-0.7,"sw":0.0,"net":-23.6,"bal":4781.51,"dd":-348.48,"ddp":-6.79},{"id":68,"t":"2025.09.10 07:05:16","ot":"2025.09.10 05:07:36","s":"XAUUSD","dir":"buy","v":0.1,"op":3634.56,"cp":3639.6,"p":50.4,"c":-0.7,"sw":0.0,"net":49.7,"bal":4831.21,"dd":-298.78,"ddp":-5.82},{"id":69,"t":"2025.09.10 08:35:42","ot":"2025.09.10 08:34:31","s":"XAUUSD","dir":"buy","v":0.1,"op":3643.01,"cp":3641.51,"p":-15.0,"c":-0.7,"sw":0.0,"net":-15.7,"bal":4815.51,"dd":-314.48,"ddp":-6.13},{"id":70,"t":"2025.09.10 09:08:16","ot":"2025.09.10 09:02:31","s":"XAUUSD","dir":"sell","v":0.1,"op":3641.05,"cp":3643.15,"p":-21.0,"c":-0.7,"sw":0.0,"net":-21.7,"bal":4793.81,"dd":-336.18,"ddp":-6.55},{"id":71,"t":"2025.09.10 09:32:41","ot":"2025.09.10 09:11:15","s":"XAUUSD","dir":"buy","v":0.1,"op":3644.6,"cp":3642.51,"p":-20.9,"c":-0.7,"sw":0.0,"net":-21.6,"bal":4772.21,"dd":-357.78,"ddp":-6.97},{"id":72,"t":"2025.09.10 10:32:58","ot":"2025.09.10 09:40:46","s":"XAUUSD","dir":"buy","v":0.1,"op":3642.45,"cp":3642.48,"p":0.3,"c":-0.7,"sw":0.0,"net":-0.4,"bal":4771.81,"dd":-358.18,"ddp":-6.98},{"id":73,"t":"2025.09.10 11:02:21","ot":"2025.09.10 10:33:48","s":"XAUUSD","dir":"buy","v":0.1,"op":3642.81,"cp":3643.4,"p":5.9,"c":-0.7,"sw":0.0,"net":5.2,"bal":4777.01,"dd":-352.98,"ddp":-6.88},{"id":74,"t":"2025.09.10 11:02:24","ot":"2025.09.10 01:05:42","s":"EURJPY","dir":"buy","v":0.1,"op":172.643,"cp":172.619,"p":-1.63,"c":-0.7,"sw":0.0,"net":-2.33,"bal":4774.68,"dd":-355.31,"ddp":-6.93},{"id":75,"t":"2025.09.10 13:03:36","ot":"2025.09.10 12:38:43","s":"XAUUSD","dir":"buy","v":0.1,"op":3649.29,"cp":3655.21,"p":59.2,"c":-0.7,"sw":0.0,"net":58.5,"bal":4833.18,"dd":-296.81,"ddp":-5.79},{"id":76,"t":"2025.09.10 14:01:15","ot":"2025.09.10 13:46:51","s":"XAUUSD","dir":"buy","v":0.1,"op":3655.7,"cp":3654.25,"p":-14.5,"c":-0.7,"sw":0.0,"net":-15.2,"bal":4817.98,"dd":-312.01,"ddp":-6.08},{"id":77,"t":"2025.09.10 20:32:18","ot":"2025.09.10 18:59:20","s":"XAUUSD","dir":"sell","v":0.1,"op":3644.15,"cp":3645.29,"p":-11.4,"c":-0.7,"sw":0.0,"net":-12.1,"bal":4805.88,"dd":-324.11,"ddp":-6.32},{"id":78,"t":"2025.09.11 03:50:03","ot":"2025.09.11 02:48:53","s":"XAUUSD","dir":"buy","v":0.1,"op":3645.71,"cp":3643.33,"p":-23.8,"c":-0.7,"sw":0.0,"net":-24.5,"bal":4781.38,"dd":-348.61,"ddp":-6.8},{"id":79,"t":"2025.09.11 04:04:27","ot":"2025.09.11 04:00:34","s":"XAUUSD","dir":"sell","v":0.1,"op":3645.27,"cp":3643.14,"p":21.3,"c":-0.7,"sw":0.0,"net":20.6,"bal":4801.98,"dd":-328.01,"ddp":-6.39},{"id":80,"t":"2025.09.11 05:24:55","ot":"2025.09.11 05:04:05","s":"XAUUSD","dir":"buy","v":0.1,"op":3642.02,"cp":3638.9,"p":-31.2,"c":-0.7,"sw":0.0,"net":-31.9,"bal":4770.08,"dd":-359.91,"ddp":-7.02},{"id":81,"t":"2025.09.11 05:36:20","ot":"2025.09.11 05:34:52","s":"XAUUSD","dir":"sell","v":0.1,"op":3636.74,"cp":3638.17,"p":-14.3,"c":-0.7,"sw":0.0,"net":-15.0,"bal":4755.08,"dd":-374.91,"ddp":-7.31},{"id":82,"t":"2025.09.11 06:09:34","ot":"2025.09.11 05:50:40","s":"XAUUSD","dir":"buy","v":0.1,"op":3638.51,"cp":3633.78,"p":-47.3,"c":-0.7,"sw":0.0,"net":-48.0,"bal":4707.08,"dd":-422.91,"ddp":-8.24},{"id":83,"t":"2025.09.11 13:11:39","ot":"2025.09.11 11:31:52","s":"USDJPY","dir":"buy","v":0.05,"op":147.811,"cp":147.911,"p":3.38,"c":-0.35,"sw":0.0,"net":3.03,"bal":4710.11,"dd":-419.88,"ddp":-8.18},{"id":84,"t":"2025.09.12 13:57:37","ot":"2025.09.12 13:42:01","s":"EURJPY","dir":"buy","v":0.05,"op":173.434,"cp":173.373,"p":-2.06,"c":-0.35,"sw":0.0,"net":-2.41,"bal":4707.7,"dd":-422.29,"ddp":-8.23},{"id":85,"t":"2025.09.12 14:00:41","ot":"2025.09.12 13:43:07","s":"EURGBP","dir":"buy","v":0.05,"op":0.86579,"cp":0.86543,"p":-2.44,"c":-0.35,"sw":0.0,"net":-2.79,"bal":4704.91,"dd":-425.08,"ddp":-8.29},{"id":86,"t":"2025.09.18 15:30:48","ot":"2025.09.16 14:03:29","s":"AUDJPY","dir":"sell","v":0.05,"op":98.027,"cp":98.037,"p":-0.34,"c":-0.35,"sw":-2.7,"net":-3.39,"bal":4701.52,"dd":-428.47,"ddp":-8.35},{"id":87,"t":"2026.11.18 23:12:12","ot":"2026.11.18 09:33:49","s":"XAUUSD","dir":"sell","v":0.01,"op":3770.33,"cp":3726.8,"p":43.53,"c":-0.07,"sw":0.0,"net":43.46,"bal":4744.98,"dd":-385.01,"ddp":-7.51},{"id":88,"t":"2026.11.20 02:43:33","ot":"2026.11.20 01:21:39","s":"XAUUSD","dir":"sell","v":0.01,"op":3627.67,"cp":3597.32,"p":30.35,"c":-0.07,"sw":0.0,"net":30.28,"bal":4775.26,"dd":-354.73,"ddp":-6.91},{"id":89,"t":"2026.11.20 09:51:41","ot":"2026.11.20 03:50:11","s":"XAUUSD","dir":"sell","v":0.01,"op":3568.58,"cp":3567.31,"p":1.27,"c":-0.06,"sw":0.0,"net":1.21,"bal":4776.47,"dd":-353.52,"ddp":-6.89},{"id":90,"t":"2026.11.23 18:35:02","ot":"2026.11.23 05:25:00","s":"XAUUSD","dir":"buy","v":0.01,"op":3606.42,"cp":3673.61,"p":67.19,"c":-0.06,"sw":0.0,"net":67.13,"bal":4843.6,"dd":-286.39,"ddp":-5.58},{"id":91,"t":"2026.11.24 02:02:45","ot":"2026.11.24 01:44:27","s":"XAUUSD","dir":"sell","v":0.01,"op":3627.49,"cp":3637.51,"p":-10.02,"c":-0.07,"sw":0.0,"net":-10.09,"bal":4833.51,"dd":-296.48,"ddp":-5.78},{"id":92,"t":"2026.11.24 02:08:46","ot":"2026.11.24 02:03:01","s":"XAUUSD","dir":"buy","v":0.01,"op":3637.54,"cp":3627.73,"p":-9.81,"c":-0.07,"sw":0.0,"net":-9.88,"bal":4823.63,"dd":-306.36,"ddp":-5.97},{"id":93,"t":"2026.11.24 02:16:29","ot":"2026.11.24 02:08:58","s":"XAUUSD","dir":"sell","v":0.01,"op":3627.37,"cp":3638.61,"p":-11.24,"c":-0.07,"sw":0.0,"net":-11.31,"bal":4812.32,"dd":-317.67,"ddp":-6.19},{"id":94,"t":"2026.11.24 04:50:23","ot":"2026.11.24 02:16:52","s":"XAUUSD","dir":"buy","v":0.01,"op":3638.78,"cp":3640.19,"p":1.41,"c":-0.07,"sw":0.0,"net":1.34,"bal":4813.66,"dd":-316.33,"ddp":-6.17},{"id":95,"t":"2026.11.24 17:07:59","ot":"2026.11.24 14:56:40","s":"XAUUSD","dir":"buy","v":0.01,"op":3643.46,"cp":3606.42,"p":-37.04,"c":-0.07,"sw":0.0,"net":-37.11,"bal":4776.55,"dd":-353.44,"ddp":-6.89},{"id":96,"t":"2026.11.25 12:02:58","ot":"2026.11.24 17:09:18","s":"XAUUSD","dir":"sell","v":0.01,"op":3610.18,"cp":3531.86,"p":78.32,"c":-0.06,"sw":-0.47,"net":77.79,"bal":4854.34,"dd":-275.65,"ddp":-5.37},{"id":97,"t":"2026.11.25 14:36:10","ot":"2026.11.25 13:05:27","s":"XAUUSD","dir":"sell","v":0.01,"op":3527.64,"cp":3527.11,"p":0.53,"c":-0.06,"sw":0.0,"net":0.47,"bal":4854.81,"dd":-275.18,"ddp":-5.36},{"id":98,"t":"2026.11.25 15:46:49","ot":"2026.11.25 14:51:02","s":"XAUUSD","dir":"sell","v":0.01,"op":3515.65,"cp":3480.6,"p":35.05,"c":-0.06,"sw":0.0,"net":34.99,"bal":4889.8,"dd":-240.19,"ddp":-4.68},{"id":99,"t":"2026.11.25 16:08:16","ot":"2026.11.25 15:54:34","s":"XAUUSD","dir":"sell","v":0.01,"op":3475.55,"cp":3488.28,"p":-12.73,"c":-0.06,"sw":0.0,"net":-12.79,"bal":4877.01,"dd":-252.98,"ddp":-4.93},{"id":100,"t":"2026.11.25 16:18:07","ot":"2026.11.25 16:08:26","s":"XAUUSD","dir":"buy","v":0.01,"op":3489.68,"cp":3477.03,"p":-12.65,"c":-0.06,"sw":0.0,"net":-12.71,"bal":4864.3,"dd":-265.69,"ddp":-5.18},{"id":101,"t":"2026.11.25 17:19:06","ot":"2026.11.25 16:18:53","s":"XAUUSD","dir":"sell","v":0.01,"op":3478.25,"cp":3428.11,"p":50.14,"c":-0.06,"sw":0.0,"net":50.08,"bal":4914.38,"dd":-215.61,"ddp":-4.2},{"id":102,"t":"2026.11.26 04:17:53","ot":"2026.11.26 04:00:20","s":"XAUUSD","dir":"sell","v":0.01,"op":3568.8,"cp":3586.02,"p":-17.22,"c":-0.06,"sw":0.0,"net":-17.28,"bal":4897.1,"dd":-232.89,"ddp":-4.54},{"id":103,"t":"2026.11.26 05:23:28","ot":"2026.11.26 04:21:03","s":"XAUUSD","dir":"buy","v":0.01,"op":3590.11,"cp":3576.28,"p":-13.83,"c":-0.06,"sw":0.0,"net":-13.89,"bal":4883.21,"dd":-246.78,"ddp":-4.81},{"id":104,"t":"2026.11.26 06:32:45","ot":"2026.11.26 05:23:43","s":"XAUUSD","dir":"sell","v":0.01,"op":3577.31,"cp":3594.78,"p":-17.47,"c":-0.06,"sw":0.0,"net":-17.53,"bal":4865.68,"dd":-264.31,"ddp":-5.15},{"id":105,"t":"2026.11.26 16:06:28","ot":"2026.11.26 14:49:22","s":"XAUUSD","dir":"sell","v":0.01,"op":3566.22,"cp":3577.62,"p":-11.4,"c":-0.06,"sw":0.0,"net":-11.46,"bal":4854.22,"dd":-275.77,"ddp":-5.38},{"id":106,"t":"2026.11.27 04:40:20","ot":"2026.11.27 02:01:48","s":"XAUUSD","dir":"buy","v":0.01,"op":3573.67,"cp":3623.48,"p":49.81,"c":-0.06,"sw":0.0,"net":49.75,"bal":4903.97,"dd":-226.02,"ddp":-4.41},{"id":107,"t":"2026.11.27 07:44:09","ot":"2026.11.27 04:46:26","s":"XAUUSD","dir":"buy","v":0.01,"op":3625.79,"cp":3651.54,"p":25.75,"c":-0.07,"sw":0.0,"net":25.68,"bal":4929.65,"dd":-200.34,"ddp":-3.91}];
+
+    // =========================================================================
+    // 2. المتغيرات العامة وإعدادات Chart.js الكلاسيكية
+    // =========================================================================
+    let activePeriod = 'all'; // 'all' | 'phase1' | 'recovery'
+    let ddUnit = 'usd';       // 'usd' | 'pct'
+    let activeTrades = [];
+
+    let balanceChart = null;
+    let drawdownChart = null;
+    let pnlChart = null;
+
+    Chart.defaults.font.family = "'Tajawal', sans-serif";
+    Chart.defaults.color = '#4B5563';
+
+    // دوال تنسيق مالية دقيقة
+    function fmtUSD(val, withPlus = false) {
+      const abs = Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val < 0) return `-$${abs}`;
+      if (val > 0 && withPlus) return `+$${abs}`;
+      return `$${abs}`;
+    }
+
+    function fmtPct(val, withPlus = false) {
+      const abs = Math.abs(val).toFixed(2);
+      if (val < 0) return `-${abs}%`;
+      if (val > 0 && withPlus) return `+${abs}%`;
+      return `${abs}%`;
+    }
+
+    function showToast(message) {
+      const el = document.getElementById('statusToast');
+      document.getElementById('statusToastText').textContent = message;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window.__toastTimeout);
+      window.__toastTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 3. حساب إحصائيات أي نطاق زمني بدقة محاسبية
+    // =========================================================================
+    function computeStats(period) {
+      let subset = [];
+      let startBal = INITIAL_CAPITAL;
+      let scopeTitle = 'السجل الكامل';
+      let summaryLine = 'النطاق المعروض: السجل الكامل للحساب (2025.09.01 — 2026.11.27)';
+
+      if (period === 'all') {
+        subset = TRADES.slice();
+      } else if (period === 'phase1') {
+        subset = TRADES.filter(t => t.id <= 86);
+        scopeTitle = 'سبتمبر 2025';
+        summaryLine = 'النطاق المعروض: الفترة الأولى — سبتمبر 2025 (86 صفقة مغلقة)';
+      } else if (period === 'recovery') {
+        subset = TRADES.filter(t => t.id >= 87);
+        startBal = 4701.52;
+        scopeTitle = 'نوفمبر 2026 (الإنقاذ)';
+        summaryLine = 'النطاق المعروض: فترة الإنقاذ — نوفمبر 2026 (21 صفقة من $4,701.52 إلى $4,929.65)';
+      }
+
+      let runningPeak = startBal;
+      let maxDD = 0;
+      let maxDDPct = 0;
+      let grossProfit = 0;
+      let grossLoss = 0;
+      let totalComm = 0;
+      let totalSwap = 0;
+      let totalVol = 0;
+      let wins = 0;
+      let losses = 0;
+      let best = -Infinity;
+      let worst = Infinity;
+
+      const enriched = subset.map(tr => {
+        if (tr.bal > runningPeak) runningPeak = tr.bal;
+        const localDD = Number((tr.bal - runningPeak).toFixed(2));
+        const localDDPct = Number(((localDD / runningPeak) * 100).toFixed(2));
+
+        if (localDD < maxDD) {
+          maxDD = localDD;
+          maxDDPct = localDDPct;
+        }
+
+        if (tr.net > 0) {
+          grossProfit += tr.net;
+          wins++;
+        } else {
+          grossLoss += tr.net;
+          losses++;
+        }
+
+        totalComm += tr.c;
+        totalSwap += tr.sw;
+        totalVol += tr.v;
+
+        if (tr.net > best) best = tr.net;
+        if (tr.net < worst) worst = tr.net;
+
+        return {
+          ...tr,
+          localDD: period === 'all' ? tr.dd : localDD,
+          localDDPct: period === 'all' ? tr.ddp : localDDPct,
+        };
+      });
+
+      const count = subset.length;
+      const endBal = count ? subset[count - 1].bal : startBal;
+      const net = Number((endBal - startBal).toFixed(2));
+      const netPct = Number(((net / startBal) * 100).toFixed(2));
+      const winRate = count ? (wins / count) * 100 : 0;
+      const avgWin = wins ? grossProfit / wins : 0;
+      const avgLoss = losses ? grossLoss / losses : 0;
+      const profitFactor = Math.abs(grossLoss) > 0 ? grossProfit / Math.abs(grossLoss) : 0;
+      const payoffRatio = Math.abs(avgLoss) > 0 ? avgWin / Math.abs(avgLoss) : 0;
+      const avgVol = count ? totalVol / count : 0;
+      const avgTrade = count ? net / count : 0;
+
+      return {
+        period,
+        scopeTitle,
+        summaryLine,
+        trades: enriched,
+        count,
+        startBal,
+        endBal,
+        net,
+        netPct,
+        maxDD,
+        maxDDPct,
+        grossProfit: Number(grossProfit.toFixed(2)),
+        grossLoss: Number(grossLoss.toFixed(2)),
+        totalComm: Number(totalComm.toFixed(2)),
+        totalSwap: Number(totalSwap.toFixed(2)),
+        totalFees: Number((totalComm + totalSwap).toFixed(2)),
+        wins,
+        losses,
+        winRate,
+        avgWin,
+        avgLoss,
+        profitFactor,
+        payoffRatio,
+        avgVol,
+        avgTrade,
+        best,
+        worst,
+      };
+    }
+
+    // =========================================================================
+    // 4. تحديث بطاقات الملخص المالي التنفيذي
+    // =========================================================================
+    function updateSummaryGrid(st) {
+      document.getElementById('periodSummaryLine').textContent = st.summaryLine;
+      document.getElementById('breakdownScopeBadge').textContent = st.scopeTitle;
+
+      document.getElementById('kpiInitialBal').innerHTML = `<span class="num">${fmtUSD(st.startBal)}</span>`;
+      document.getElementById('kpiInitialNote').textContent =
+        st.period === 'recovery' ? 'رصيد بداية مرحلة الإنقاذ (#86)' : 'رأس المال الأساسي للحساب';
+
+      document.getElementById('kpiEndingBal').innerHTML = `<span class="num">${fmtUSD(st.endBal)}</span>`;
+      document.getElementById('kpiEndingNote').textContent =
+        st.period === 'phase1' ? 'الرصيد بنهاية سبتمبر 2025' : 'الرصيد حسب آخر صفقة مغلقة';
+
+      const netColor = st.net >= 0 ? 'text-[#166534]' : 'text-[#991B1B]';
+      const netValEl = document.getElementById('kpiNetVal');
+      netValEl.className = `mt-1.5 text-xl font-bold ${netColor}`;
+      netValEl.innerHTML = `<span class="num">${fmtUSD(st.net, true)}</span>`;
+
+      const netPctEl = document.getElementById('kpiNetPct');
+      netPctEl.className = `num rounded border border-[#E5E7EB] bg-[#F9FAFB] px-1.5 py-0.5 text-[11px] font-semibold ${netColor}`;
+      netPctEl.textContent = fmtPct(st.netPct, true);
+
+      document.getElementById('kpiAvgTrade').innerHTML = `متوسط الصفقة: <span class="num">${fmtUSD(st.avgTrade, true)}</span>`;
+
+      document.getElementById('kpiMaxDDVal').innerHTML = `<span class="num">${fmtUSD(st.maxDD)}</span>`;
+      document.getElementById('kpiMaxDDPct').textContent = fmtPct(st.maxDDPct);
+      document.getElementById('kpiMaxDDNote').innerHTML =
+        st.period === 'recovery'
+          ? 'أكبر تراجع مرحلي خلال فترة الإنقاذ'
+          : 'تقرير MT5 الرسمي: <span class="num">-$428.54 (8.35%)</span>';
+
+      document.getElementById('kpiGrossProfit').textContent = fmtUSD(st.grossProfit, true);
+      document.getElementById('kpiGrossLoss').textContent = fmtUSD(st.grossLoss);
+      document.getElementById('kpiAvgWinLoss').innerHTML =
+        `متوسط ربح <span class="num">${fmtUSD(st.avgWin, true)}</span> | خسارة <span class="num">${fmtUSD(st.avgLoss)}</span>`;
+
+      document.getElementById('kpiWinRate').innerHTML = `<span class="num">${st.winRate.toFixed(2)}%</span>`;
+      document.getElementById('kpiWinLossCounts').innerHTML =
+        `رابحة: <strong class="text-[#166534]"><span class="num">${st.wins}</span></strong> | خاسرة: <strong class="text-[#991B1B]"><span class="num">${st.losses}</span></strong>`;
+
+      const pfEl = document.getElementById('kpiProfitFactor');
+      pfEl.className = `mt-1.5 text-xl font-bold ${st.profitFactor >= 1 ? 'text-[#166534]' : 'text-[#1F2937]'}`;
+      pfEl.innerHTML = `<span class="num">${st.profitFactor.toFixed(2)}</span>`;
+      document.getElementById('kpiPayoffRatio').innerHTML = `نسبة العائد للمخاطرة: <span class="num">${st.payoffRatio.toFixed(2)}</span>`;
+
+      document.getElementById('kpiAvgLot').textContent = st.avgVol.toFixed(3);
+      document.getElementById('kpiTotalFees').textContent = fmtUSD(st.totalFees);
+      document.getElementById('kpiFeesDetail').innerHTML =
+        `عمولة <span class="num">${fmtUSD(st.totalComm)}</span> | سواب <span class="num">${fmtUSD(st.totalSwap)}</span>`;
+
+      document.getElementById('bestWorstLabel').innerHTML = `
+        <span class="text-[#166534]">أعلى ربح: <strong class="num">${fmtUSD(st.best, true)}</strong></span>
+        <span class="text-[#991B1B]">أكبر خسارة: <strong class="num">${fmtUSD(st.worst)}</strong></span>
+      `;
+    }
+
+    // =========================================================================
+    // 5. إضافة مخصصة لـ Chart.js لرسم خط $5,000 والعلامات المرجعية بدقة
+    // =========================================================================
+    const institutionalOverlayPlugin = {
+      id: 'institutionalOverlay',
+      afterDatasetsDraw(chart, args, pluginOptions) {
+        if (!pluginOptions || !pluginOptions.enabled) return;
+        const { ctx, chartArea, scales } = chart;
+        const xScale = scales.x;
+        const yScale = scales.y;
+
+        ctx.save();
+
+        // 1) خط رأس المال المرجعي المتقطع عند $5,000.00
+        if (INITIAL_CAPITAL >= yScale.min && INITIAL_CAPITAL <= yScale.max) {
+          const y5000 = yScale.getPixelForValue(INITIAL_CAPITAL);
+          ctx.beginPath();
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = '#9A7B2C';
+          ctx.moveTo(chartArea.left, y5000);
+          ctx.lineTo(chartArea.right, y5000);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = '600 10px "IBM Plex Mono", monospace';
+          ctx.fillStyle = '#9A7B2C';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('INITIAL CAPITAL $5,000.00', chartArea.left + 6, y5000 - 4);
+        }
+
+        // 2) خط عمودي خفيف لبداية الإنقاذ عند عرض السجل الكامل
+        if (pluginOptions.recoveryIdx != null) {
+          const xRec = xScale.getPixelForValue(pluginOptions.recoveryIdx);
+          ctx.beginPath();
+          ctx.setLineDash([3, 4]);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(22, 101, 52, 0.55)';
+          ctx.moveTo(xRec, chartArea.top);
+          ctx.lineTo(xRec, chartArea.bottom);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = '700 10px "Tajawal", sans-serif';
+          ctx.fillStyle = '#166534';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText('بداية الإنقاذ (#87)', xRec, chartArea.top + 6);
+        }
+
+        // 3) تسميات هادئة للقمة وأدنى قاع
+        const drawCallout = (idx, value, text, color, offsetY) => {
+          if (idx == null) return;
+          const x = xScale.getPixelForValue(idx);
+          const y = yScale.getPixelForValue(value);
+
+          ctx.font = '600 10px "Tajawal", sans-serif';
+          const padX = 6;
+          const textW = ctx.measureText(text).width;
+          const boxW = textW + padX * 2;
+          const boxH = 18;
+          let boxX = x - boxW / 2;
+          if (boxX < chartArea.left + 4) boxX = chartArea.left + 4;
+          if (boxX + boxW > chartArea.right - 4) boxX = chartArea.right - boxW - 4;
+          const boxY = y + offsetY;
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.fillRect(boxX, boxY, boxW, boxH);
+          ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+        };
+
+        if (pluginOptions.peakIdx != null) {
+          drawCallout(pluginOptions.peakIdx, 5129.99, 'القمة $5,129.99 (#30)', '#166534', -26);
+        }
+        if (pluginOptions.lowIdx != null) {
+          drawCallout(pluginOptions.lowIdx, 4701.52, 'أدنى قاع $4,701.52 (#86)', '#991B1B', 10);
+        }
+
+        ctx.restore();
+      }
+    };
+
+    // =========================================================================
+    // 6. رسم الشارت الرئيسي (Classic Balance Curve)
+    // =========================================================================
+    function getRightSpacerCount(tradeCount) {
+      // مساحة فارغة على يمين آخر صفقة (~14-15% من عرض الشارت)
+      return Math.max(4, Math.round(tradeCount * 0.16));
+    }
+
+    function renderBalanceChart(st) {
+      const ctx = document.getElementById('balanceChart').getContext('2d');
+      if (balanceChart) balanceChart.destroy();
+
+      const spacerCount = getRightSpacerCount(st.trades.length);
+      const realDataPoints = [st.startBal, ...st.trades.map(t => t.bal)];
+      const labels = ['البداية', ...st.trades.map(t => `#${t.id}`), ...Array(spacerCount).fill('')];
+      const dataPoints = [...realDataPoints, ...Array(spacerCount).fill(null)];
+      const lastIdx = st.trades.length;
+
+      const peakPos = st.trades.findIndex(t => t.id === 30);
+      const lowPos = st.trades.findIndex(t => t.id === 86);
+      const recPos = st.trades.findIndex(t => t.id === 87);
+
+      const peakIdx = peakPos !== -1 ? peakPos + 1 : null;
+      const lowIdx = lowPos !== -1 ? lowPos + 1 : null;
+      const recIdx = recPos !== -1 && st.period === 'all' ? recPos + 1 : null;
+
+      // إظهار نقاط واضحة للمحطات الرئيسية (القمة، القاع، بداية الإنقاذ، وآخر صفقة) أو في الفترة القصيرة
+      const pointRadii = dataPoints.map((val, idx) => {
+        if (val === null) return 0;
+        if (idx === peakIdx || idx === lowIdx || idx === recIdx) return 4.5;
+        if (idx === lastIdx) return 4;
+        return st.trades.length <= 25 ? 3 : 0;
+      });
+      const pointBg = dataPoints.map((val, idx) => {
+        if (val === null) return 'transparent';
+        if (idx === peakIdx || idx === recIdx) return '#166534';
+        if (idx === lowIdx) return '#991B1B';
+        return '#1B365D';
+      });
+
+      const minVal = Math.min(...realDataPoints, st.period === 'recovery' ? 4695 : 4675);
+      const maxVal = Math.max(...realDataPoints, 5000);
+      const yMin = Math.floor((minVal - 25) / 20) * 20;
+      const yMax = Math.ceil((maxVal + 35) / 20) * 20;
+
+      balanceChart = new Chart(ctx, {
+        type: 'line',
+        plugins: [institutionalOverlayPlugin],
+        data: {
+          labels,
+          datasets: [{
+            label: 'الرصيد ($)',
+            data: dataPoints,
+            borderColor: '#1B365D',
+            borderWidth: 2,
+            backgroundColor: 'rgba(27, 54, 93, 0.05)',
+            fill: true,
+            tension: 0.12,
+            pointRadius: pointRadii,
+            pointBackgroundColor: pointBg,
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 1.5,
+            pointHoverRadius: 5.5,
+            pointHoverBackgroundColor: '#1B365D',
+            pointHoverBorderColor: '#FFFFFF',
+            pointHoverBorderWidth: 2,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            institutionalOverlay: {
+              enabled: true,
+              peakIdx,
+              lowIdx,
+              recoveryIdx: recIdx,
+            },
+            tooltip: {
+              rtl: true,
+              textDirection: 'rtl',
+              backgroundColor: '#FFFFFF',
+              titleColor: '#1B365D',
+              bodyColor: '#1F2937',
+              borderColor: '#D1D5DB',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 4,
+              displayColors: false,
+              filter: item => item.raw !== null && item.dataIndex <= st.trades.length,
+              titleFont: { family: "'Tajawal', sans-serif", size: 12, weight: 'bold' },
+              bodyFont: { family: "'Tajawal', sans-serif", size: 11 },
+              callbacks: {
+                title(items) {
+                  if (!items.length) return '';
+                  const idx = items[0].dataIndex;
+                  if (idx === 0) return st.period === 'recovery' ? 'بداية فترة الإنقاذ' : 'بداية الحساب';
+                  const tr = st.trades[idx - 1];
+                  if (!tr) return '';
+                  return `صفقة #${tr.id} — ${tr.s} (${tr.dir === 'buy' ? 'شراء' : 'بيع'})`;
+                },
+                label(item) {
+                  const idx = item.dataIndex;
+                  if (idx === 0) return [`الرصيد الابتدائي: ${fmtUSD(st.startBal)}`];
+                  const tr = st.trades[idx - 1];
+                  if (!tr) return '';
+                  const fees = Number((tr.c + tr.sw).toFixed(2));
+                  return [
+                    `وقت الإغلاق: ${tr.t}`,
+                    `الحجم (اللوت): ${tr.v.toFixed(2)}`,
+                    `السعر: ${tr.op}  ←  ${tr.cp}`,
+                    `الربح الإجمالي: ${fmtUSD(tr.p, true)}`,
+                    `العمولة والسواب: ${fmtUSD(fees)}`,
+                    `صافي النتيجة: ${fmtUSD(tr.net, true)}`,
+                    `الرصيد بعد الصفقة: ${fmtUSD(tr.bal)}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#F3F4F6' },
+              border: { color: '#D1D5DB' },
+              ticks: {
+                maxTicksLimit: 12,
+                color: '#6B7280',
+                font: { family: "'IBM Plex Mono', monospace", size: 10 }
+              }
+            },
+            y: {
+              min: yMin,
+              max: yMax,
+              grid: { color: '#E5E7EB' },
+              border: { color: '#D1D5DB' },
+              ticks: {
+                color: '#4B5563',
+                font: { family: "'IBM Plex Mono', monospace", size: 10 },
+                callback: v => `$${v.toLocaleString('en-US')}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. رسم شارت التراجع (Classic Underwater Drawdown)
+    // =========================================================================
+    function renderDrawdownChart(st) {
+      const ctx = document.getElementById('drawdownChart').getContext('2d');
+      if (drawdownChart) drawdownChart.destroy();
+
+      const spacerCount = getRightSpacerCount(st.trades.length);
+      const labels = [...st.trades.map(t => `#${t.id}`), ...Array(spacerCount).fill('')];
+      const values = [...st.trades.map(t => ddUnit === 'usd' ? t.localDD : t.localDDPct), ...Array(spacerCount).fill(null)];
+      const lastIdx = st.trades.length - 1;
+      const pointRadii = values.map((val, idx) => (val !== null && idx === lastIdx ? 3.5 : 0));
+
+      drawdownChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: ddUnit === 'usd' ? 'التراجع ($)' : 'التراجع (%)',
+            data: values,
+            borderColor: '#9B2C2C',
+            borderWidth: 1.75,
+            backgroundColor: 'rgba(155, 44, 44, 0.10)',
+            fill: 'origin',
+            tension: 0.15,
+            pointRadius: pointRadii,
+            pointBackgroundColor: '#9B2C2C',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 1.5,
+            pointHoverRadius: 4,
+            pointHoverBackgroundColor: '#9B2C2C',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              rtl: true,
+              textDirection: 'rtl',
+              backgroundColor: '#FFFFFF',
+              titleColor: '#991B1B',
+              bodyColor: '#1F2937',
+              borderColor: '#D1D5DB',
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 4,
+              displayColors: false,
+              filter: item => item.raw !== null && item.dataIndex < st.trades.length,
+              callbacks: {
+                title: items => {
+                  if (!items.length) return '';
+                  const tr = st.trades[items[0].dataIndex];
+                  if (!tr) return '';
+                  return `صفقة #${tr.id} (${tr.t.slice(0, 10)})`;
+                },
+                label: item => {
+                  const tr = st.trades[item.dataIndex];
+                  if (!tr) return '';
+                  return [
+                    `التراجع بالدولار: ${fmtUSD(tr.localDD)}`,
+                    `التراجع بالنسبة: ${fmtPct(tr.localDDPct)}`,
+                    `الرصيد: ${fmtUSD(tr.bal)}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: '#D1D5DB' },
+              ticks: {
+                maxTicksLimit: 9,
+                color: '#6B7280',
+                font: { family: "'IBM Plex Mono', monospace", size: 10 }
+              }
+            },
+            y: {
+              max: 0,
+              grid: { color: '#E5E7EB' },
+              border: { color: '#D1D5DB' },
+              ticks: {
+                color: '#4B5563',
+                font: { family: "'IBM Plex Mono', monospace", size: 10 },
+                callback: v => ddUnit === 'usd' ? `$${v}` : `${v}%`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 8. رسم شارت الربح والخسارة لكل صفقة (Net P&L Bar Chart)
+    // =========================================================================
+    function renderPnLChart(st) {
+      const ctx = document.getElementById('pnlChart').getContext('2d');
+      if (pnlChart) pnlChart.destroy();
+
+      const spacerCount = getRightSpacerCount(st.trades.length);
+      const labels = [...st.trades.map(t => `#${t.id}`), ...Array(spacerCount).fill('')];
+      const values = [...st.trades.map(t => t.net), ...Array(spacerCount).fill(null)];
+      const colors = [...st.trades.map(t => t.net >= 0 ? '#1E6B52' : '#9B2C2C'), ...Array(spacerCount).fill('transparent')];
+
+      pnlChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'صافي الربح ($)',
+            data: values,
+            backgroundColor: colors,
+            borderRadius: 1,
+            maxBarThickness: 14,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              rtl: true,
+              textDirection: 'rtl',
+              backgroundColor: '#FFFFFF',
+              titleColor: '#1B365D',
+              bodyColor: '#1F2937',
+              borderColor: '#D1D5DB',
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 4,
+              displayColors: false,
+              filter: item => item.raw !== null && item.dataIndex < st.trades.length,
+              callbacks: {
+                title: items => {
+                  if (!items.length) return '';
+                  const tr = st.trades[items[0].dataIndex];
+                  if (!tr) return '';
+                  return `صفقة #${tr.id} | ${tr.s} (${tr.dir === 'buy' ? 'شراء' : 'بيع'})`;
+                },
+                label: item => {
+                  const tr = st.trades[item.dataIndex];
+                  if (!tr) return '';
+                  return [
+                    `صافي النتيجة: ${fmtUSD(tr.net, true)}`,
+                    `الحجم: ${tr.v.toFixed(2)} | الإغلاق: ${tr.t}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: '#D1D5DB' },
+              ticks: {
+                maxTicksLimit: 9,
+                color: '#6B7280',
+                font: { family: "'IBM Plex Mono', monospace", size: 10 }
+              }
+            },
+            y: {
+              grid: { color: '#E5E7EB' },
+              border: { color: '#D1D5DB' },
+              ticks: {
+                color: '#4B5563',
+                font: { family: "'IBM Plex Mono', monospace", size: 10 },
+                callback: v => `$${v}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. جدول المقارنة الرسمي (سبتمبر 2025 مقابل نوفمبر 2026)
+    // =========================================================================
+    function renderComparisonTable() {
+      const p1 = computeStats('phase1');
+      const p2 = computeStats('recovery');
+
+      const rows = [
+        {
+          label: 'عدد الصفقات المغلقة',
+          v1: `${p1.count}`,
+          v2: `${p2.count}`,
+          c1: 'text-[#1F2937]',
+          c2: 'text-[#1F2937]'
+        },
+        {
+          label: 'صافي الربح / الخسارة',
+          v1: fmtUSD(p1.net, true),
+          v2: fmtUSD(p2.net, true),
+          c1: 'font-bold text-[#991B1B]',
+          c2: 'font-bold text-[#166534]'
+        },
+        {
+          label: 'نسبة النجاح (Win Rate)',
+          v1: `${p1.winRate.toFixed(1)}%`,
+          v2: `${p2.winRate.toFixed(1)}%`,
+          c1: 'text-[#991B1B]',
+          c2: 'font-bold text-[#166534]'
+        },
+        {
+          label: 'متوسط حجم العقد (Lot Size)',
+          v1: p1.avgVol.toFixed(3),
+          v2: p2.avgVol.toFixed(3),
+          c1: 'text-[#1F2937]',
+          c2: 'font-bold text-[#1B365D]'
+        },
+        {
+          label: 'متوسط الصفقة الرابحة',
+          v1: fmtUSD(p1.avgWin, true),
+          v2: fmtUSD(p2.avgWin, true),
+          c1: 'text-[#166534]',
+          c2: 'text-[#166534]'
+        },
+        {
+          label: 'متوسط الصفقة الخاسرة',
+          v1: fmtUSD(p1.avgLoss),
+          v2: fmtUSD(p2.avgLoss),
+          c1: 'text-[#991B1B]',
+          c2: 'text-[#991B1B]'
+        },
+        {
+          label: 'إجمالي العمولات والسواب',
+          v1: fmtUSD(p1.totalFees),
+          v2: fmtUSD(p2.totalFees),
+          c1: 'text-[#9A7B2C]',
+          c2: 'text-[#166534]'
+        }
+      ];
+
+      document.getElementById('comparisonTableBody').innerHTML = rows.map((r, idx) => `
+        <tr class="${idx % 2 === 1 ? 'bg-[#F9FAFB]' : 'bg-white'}">
+          <td class="px-3 py-2.5 font-medium text-[#374151]">${r.label}</td>
+          <td class="px-3 py-2.5 ${r.c1}"><span class="num">${r.v1}</span></td>
+          <td class="px-3 py-2.5 ${r.c2}"><span class="num">${r.v2}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 10. جدول توزيع الأداء حسب الرمز والاتجاه
+    // =========================================================================
+    function renderSymbolAndDirectionTable(st) {
+      const symMap = {};
+      st.trades.forEach(tr => {
+        if (!symMap[tr.s]) symMap[tr.s] = { count: 0, wins: 0, vol: 0, net: 0 };
+        symMap[tr.s].count++;
+        if (tr.net > 0) symMap[tr.s].wins++;
+        symMap[tr.s].vol += tr.v;
+        symMap[tr.s].net += tr.net;
+      });
+
+      const symbols = Object.entries(symMap).sort((a, b) => b[1].count - a[1].count);
+
+      const buyTrades = st.trades.filter(t => t.dir === 'buy');
+      const sellTrades = st.trades.filter(t => t.dir === 'sell');
+
+      const summarizeGroup = (arr) => {
+        const c = arr.length;
+        const w = arr.filter(t => t.net > 0).length;
+        const v = arr.reduce((s, t) => s + t.v, 0);
+        const n = arr.reduce((s, t) => s + t.net, 0);
+        return { count: c, wr: c ? (w / c) * 100 : 0, vol: v, net: n };
+      };
+
+      const buySt = summarizeGroup(buyTrades);
+      const sellSt = summarizeGroup(sellTrades);
+
+      const symRows = symbols.map(([sym, d], idx) => `
+        <tr class="${idx % 2 === 1 ? 'bg-[#F9FAFB]' : 'bg-white'}">
+          <td class="px-3 py-2 font-bold text-[#1F2937]"><span class="num">${sym}</span></td>
+          <td class="px-3 py-2"><span class="num">${d.count}</span></td>
+          <td class="px-3 py-2"><span class="num">${((d.wins / d.count) * 100).toFixed(1)}%</span></td>
+          <td class="px-3 py-2"><span class="num">${d.vol.toFixed(2)}</span></td>
+          <td class="px-3 py-2 font-bold ${d.net >= 0 ? 'text-[#166534]' : 'text-[#991B1B]'}"><span class="num">${fmtUSD(d.net, true)}</span></td>
+        </tr>
+      `).join('');
+
+      const dirDivider = `
+        <tr class="bg-[#F3F4F6] text-[11px] font-bold text-[#1B365D]">
+          <td colspan="5" class="px-3 py-1.5">توزيع الصفقات حسب الاتجاه (Buy / Sell)</td>
+        </tr>
+        <tr class="bg-white">
+          <td class="px-3 py-2 font-bold text-[#166534]">صفقات الشراء (Buy)</td>
+          <td class="px-3 py-2"><span class="num">${buySt.count}</span></td>
+          <td class="px-3 py-2"><span class="num">${buySt.wr.toFixed(1)}%</span></td>
+          <td class="px-3 py-2"><span class="num">${buySt.vol.toFixed(2)}</span></td>
+          <td class="px-3 py-2 font-bold ${buySt.net >= 0 ? 'text-[#166534]' : 'text-[#991B1B]'}"><span class="num">${fmtUSD(buySt.net, true)}</span></td>
+        </tr>
+        <tr class="bg-[#F9FAFB]">
+          <td class="px-3 py-2 font-bold text-[#991B1B]">صفقات البيع (Sell)</td>
+          <td class="px-3 py-2"><span class="num">${sellSt.count}</span></td>
+          <td class="px-3 py-2"><span class="num">${sellSt.wr.toFixed(1)}%</span></td>
+          <td class="px-3 py-2"><span class="num">${sellSt.vol.toFixed(2)}</span></td>
+          <td class="px-3 py-2 font-bold ${sellSt.net >= 0 ? 'text-[#166534]' : 'text-[#991B1B]'}"><span class="num">${fmtUSD(sellSt.net, true)}</span></td>
+        </tr>
+      `;
+
+      document.getElementById('symbolDirectionBody').innerHTML = symRows + dirDivider;
+    }
+
+    // =========================================================================
+    // 11. عرض وفلترة دفتر الصفقات المغلقة (Closed Positions Ledger)
+    // =========================================================================
+    function renderLedger() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sym = document.getElementById('symbolFilter').value;
+      const dir = document.getElementById('dirFilter').value;
+      const res = document.getElementById('resultFilter').value;
+
+      const filtered = activeTrades.filter(tr => {
+        if (sym !== 'all' && tr.s !== sym) return false;
+        if (dir !== 'all' && tr.dir !== dir) return false;
+        if (res === 'win' && tr.net <= 0) return false;
+        if (res === 'loss' && tr.net > 0) return false;
+        if (q) {
+          const hay = `${tr.id} ${tr.t} ${tr.ot} ${tr.s}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('ledgerCountText').textContent =
+        `عرض ${filtered.length} من أصل ${activeTrades.length} صفقة مغلقة`;
+
+      const tbody = document.getElementById('ledgerBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-8 text-center text-xs text-[#6B7280]">لا توجد صفقات مطابقة لمعايير التصفية المختارة.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((tr, idx) => {
+        const fees = Number((tr.c + tr.sw).toFixed(2));
+        const isWin = tr.net > 0;
+        const rowBg = idx % 2 === 1 ? 'bg-[#F9FAFB]' : 'bg-white';
+
+        let tag = '';
+        if (tr.id === 30) tag = '<span class="mr-1 rounded border border-[#166534]/30 bg-[#166534]/5 px-1 text-[10px] font-bold text-[#166534]">قمة</span>';
+        else if (tr.id === 86) tag = '<span class="mr-1 rounded border border-[#991B1B]/30 bg-[#991B1B]/5 px-1 text-[10px] font-bold text-[#991B1B]">قاع</span>';
+        else if (tr.id === 87) tag = '<span class="mr-1 rounded border border-[#1B365D]/30 bg-[#1B365D]/5 px-1 text-[10px] font-bold text-[#1B365D]">إنقاذ</span>';
+
+        return `
+          <tr class="${rowBg} hover:bg-[#EFF6FF]/60 transition-colors">
+            <td class="whitespace-nowrap px-3 py-2 font-semibold text-[#374151]"><span class="num">${tr.id}</span>${tag}</td>
+            <td class="whitespace-nowrap px-3 py-2 text-[#4B5563]"><span class="num">${tr.t}</span></td>
+            <td class="whitespace-nowrap px-3 py-2 font-bold text-[#1F2937]"><span class="num">${tr.s}</span></td>
+            <td class="whitespace-nowrap px-3 py-2 font-bold ${tr.dir === 'buy' ? 'text-[#166534]' : 'text-[#991B1B]'}">${tr.dir === 'buy' ? 'شراء' : 'بيع'}</td>
+            <td class="whitespace-nowrap px-3 py-2 text-[#374151]"><span class="num">${tr.v.toFixed(2)}</span></td>
+            <td class="whitespace-nowrap px-3 py-2 text-[#4B5563]"><span class="num">${tr.op}</span></td>
+            <td class="whitespace-nowrap px-3 py-2 text-[#1F2937]"><span class="num">${tr.cp}</span></td>
+            <td class="whitespace-nowrap px-3 py-2 text-[#6B7280]"><span class="num">${fmtUSD(fees)}</span></td>
+            <td class="whitespace-nowrap px-3 py-2 font-bold ${isWin ? 'text-[#166534]' : 'text-[#991B1B]'}"><span class="num">${fmtUSD(tr.net, true)}</span></td>
+            <td class="whitespace-nowrap px-3 py-2 font-semibold text-[#1B365D]"><span class="num">${fmtUSD(tr.bal)}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 12. التحديث الشامل وربط الأحداث
+    // =========================================================================
+    function updateDashboard() {
+      const stats = computeStats(activePeriod);
+      activeTrades = stats.trades;
+      updateSummaryGrid(stats);
+      renderBalanceChart(stats);
+      renderDrawdownChart(stats);
+      renderPnLChart(stats);
+      renderSymbolAndDirectionTable(stats);
+      renderLedger();
+    }
+
+    // التبديل بين الفترات الزمنية
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activePeriod = btn.dataset.period;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('active');
+          b.classList.add('text-[#374151]', 'hover:bg-[#F3F4F6]');
+        });
+        btn.classList.add('active');
+        btn.classList.remove('text-[#374151]', 'hover:bg-[#F3F4F6]');
+        updateDashboard();
+      });
+    });
+
+    // التبديل بين الدولار والنسبة في شارت التراجع
+    document.getElementById('btnDDUsd').addEventListener('click', () => {
+      ddUnit = 'usd';
+      document.getElementById('btnDDUsd').className = 'border-l border-[#D1D5DB] bg-[#1B365D] px-2.5 py-1 text-[11px] font-bold text-white';
+      document.getElementById('btnDDPct').className = 'px-2.5 py-1 text-[11px] font-bold text-[#4B5563] hover:bg-[#F3F4F6]';
+      renderDrawdownChart(computeStats(activePeriod));
+    });
+
+    document.getElementById('btnDDPct').addEventListener('click', () => {
+      ddUnit = 'pct';
+      document.getElementById('btnDDPct').className = 'bg-[#1B365D] px-2.5 py-1 text-[11px] font-bold text-white';
+      document.getElementById('btnDDUsd').className = 'border-l border-[#D1D5DB] px-2.5 py-1 text-[11px] font-bold text-[#4B5563] hover:bg-[#F3F4F6]';
+      renderDrawdownChart(computeStats(activePeriod));
+    });
+
+    // فلاتر الجدول
+    ['searchInput', 'symbolFilter', 'dirFilter', 'resultFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderLedger);
+      document.getElementById(id).addEventListener('change', renderLedger);
+    });
+
+    // زر الطباعة الرسمية
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      window.print();
+    });
+
+    // زر تصدير CSV
+    document.getElementById('btnExportCSV').addEventListener('click', () => {
+      const headers = ['ID', 'OpenTime', 'CloseTime', 'Symbol', 'Type', 'Volume', 'OpenPrice', 'ClosePrice', 'GrossProfit', 'Commission', 'Swap', 'NetProfit', 'Balance', 'DrawdownUSD', 'DrawdownPct'];
+      const rows = activeTrades.map(tr => [
+        tr.id, tr.ot, tr.t, tr.s, tr.dir, tr.v, tr.op, tr.cp, tr.p, tr.c, tr.sw, tr.net, tr.bal, tr.localDD, tr.localDDPct
+      ].join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `FundedNext_Statement_11504641_${activePeriod}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير كشف الحساب بصيغة CSV بنجاح');
+    });
+
+    // التشغيل الأولي
+    window.addEventListener('DOMContentLoaded', () => {
+      renderComparisonTable();
+      updateDashboard();
+    });
+  </script>
+</body>
+</html>
